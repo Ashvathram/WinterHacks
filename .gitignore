@@ -5,3 +5,4 @@ dist/
 .env.local
 samconfig.toml
 *.log
+.claude/
