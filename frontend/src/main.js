@@ -1,5 +1,10 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/fraunces/opsz-italic.css';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import './style.css';
 import * as api from './api.js';
 import {
@@ -24,8 +29,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => (
 
 // ---------- Map ----------
 const map = L.map('map', { zoomControl: true }).setView([DOWNTOWN.lat, DOWNTOWN.lng], 13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+// OSM tiles, night-shifted with a CSS filter (see .night-tiles) so no tile API key is needed.
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
+  className: 'night-tiles',
   attribution: '&copy; OpenStreetMap contributors',
 }).addTo(map);
 let youMarker = null;
@@ -35,9 +42,9 @@ const STATUS_TEXT = { space: 'Has space', low: 'Almost full', full: 'Full', clos
 function pin(st) {
   return L.divIcon({
     className: '',
-    html: `<span class="pin pin-${st}"></span>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
+    html: `<span class="pin pin-${st}"><span></span></span>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
   });
 }
 
@@ -59,23 +66,23 @@ function cardHtml(c) {
   const km = distanceKm(state.origin, c);
   const pct = Math.round((c.available / c.capacity) * 100);
   return `
-    <div class="card-top">
-      <div>
+    <div class="card-top st-${st}">
+      <div class="card-id">
+        <div class="kicker"><span class="dot"></span>${STATUS_TEXT[st]} · ${TYPE_LABEL[c.type]}</div>
         <h3>${esc(c.name)}</h3>
-        <div class="meta">${TYPE_LABEL[c.type]} · ${km.toFixed(1)} km · ${hoursText(c)}</div>
+        <div class="meta">${km.toFixed(1)} km · ${hoursText(c)}</div>
       </div>
-      <span class="badge badge-${st}">${STATUS_TEXT[st]}</span>
+      <div class="count" aria-label="${c.available} of ${c.capacity} spaces">
+        <strong>${c.available}</strong><span>/${c.capacity}</span>
+      </div>
     </div>
-    <div class="beds">
-      <div class="bar"><span class="bar-fill bar-${st}" style="width:${pct}%"></span></div>
-      <strong>${c.available}</strong> of ${c.capacity} spaces <span class="muted">· ${timeAgo(c.updatedAt)}</span>
-    </div>
+    <div class="bar"><span class="bar-fill bar-${st}" style="width:${Math.max(pct, 2)}%"></span></div>
     <div class="amen">${c.amenities.map((a) => `<span>${AMENITY_LABEL[a] || a}</span>`).join('')}</div>
     <div class="actions">
-      <a href="${directionsUrl(c)}" target="_blank" rel="noopener">Walking directions</a>
-      <a href="tel:${c.phone.replace(/[^\d+]/g, '')}">Call ${esc(c.phone)}</a>
-    </div>
-    <div class="addr muted">${esc(c.address)}</div>`;
+      <a href="${directionsUrl(c)}" target="_blank" rel="noopener">Directions →</a>
+      <a href="tel:${c.phone.replace(/[^\d+]/g, '')}">${esc(c.phone)}</a>
+      <span class="stamp">${timeAgo(c.updatedAt)}</span>
+    </div>`;
 }
 
 function render() {
@@ -126,15 +133,15 @@ async function loadWeather() {
   const el = $('#weather');
   try {
     const w = await api.getWeather(DOWNTOWN.lat, DOWNTOWN.lng);
-    const t = new Date().toLocaleTimeString('en-US', { timeZone: CITY_TZ, hour: 'numeric', minute: '2-digit' });
-    el.innerHTML = `<span class="temp">${Math.round(w.temp)}°C</span> <span class="muted">feels ${Math.round(w.feels)}°C · Seattle ${t}</span>`;
+    const t = new Date().toLocaleTimeString('en-US', { timeZone: CITY_TZ, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    el.innerHTML = `<span class="temp">${Math.round(w.temp)}°</span><span class="wx-meta">feels ${Math.round(w.feels)}°C<br />${t}</span>`;
     const banner = $('#alert-banner');
     if (w.feels <= COLD_C) {
       const open = state.centers.filter((c) => status(c) === 'space' || status(c) === 'low');
-      banner.innerHTML = `🥶 <strong>Freezing tonight (feels ${Math.round(w.feels)}°C).</strong> ${open.length} warm places have space right now.`;
+      banner.innerHTML = `<strong>Freezing tonight (feels ${Math.round(w.feels)}°C).</strong> ${open.length} warm places have space right now.`;
       banner.hidden = false;
     } else if (w.feels <= 5) {
-      banner.innerHTML = `🧣 <strong>Cold out (feels ${Math.round(w.feels)}°C).</strong> Warming centers are open below.`;
+      banner.innerHTML = `<strong>Cold out (feels ${Math.round(w.feels)}°C).</strong> Warming centers are open below.`;
       banner.className = 'alert-banner mild';
       banner.hidden = false;
     }
@@ -188,18 +195,18 @@ $('#locate').addEventListener('click', () => {
       // if far outside the demo city, keep downtown so the demo still makes sense
       if (distanceKm(state.origin, DOWNTOWN) > 50) {
         state.origin = { ...DOWNTOWN };
-        $('#locate').textContent = '📍 Outside demo area: using downtown';
+        $('#locate').textContent = 'Outside demo area: using downtown';
       } else {
-        $('#locate').textContent = '📍 Using your location';
+        $('#locate').textContent = 'Using your location';
         youMarker?.remove();
         youMarker = L.circleMarker([state.origin.lat, state.origin.lng], {
-          radius: 8, color: '#1d4ed8', fillColor: '#3b82f6', fillOpacity: 0.9,
+          radius: 7, color: '#0d0f12', weight: 3, fillColor: '#9fd8ff', fillOpacity: 1,
         }).addTo(map).bindTooltip('You are here');
         map.flyTo([state.origin.lat, state.origin.lng], 14);
       }
       render();
     },
-    () => { $('#locate').textContent = '📍 Location blocked: using downtown'; },
+    () => { $('#locate').textContent = 'Location blocked: using downtown'; },
     { timeout: 8000 },
   );
 });

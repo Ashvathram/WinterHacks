@@ -8,13 +8,13 @@ export const TYPE_LABEL = {
 };
 
 export const AMENITY_LABEL = {
-  overnight: '🌙 Overnight',
-  pets: '🐾 Pets OK',
-  accessible: '♿ Accessible',
-  meals: '🍲 Meals',
-  charging: '🔌 Charging',
-  showers: '🚿 Showers',
-  family: '👪 Families',
+  overnight: 'overnight',
+  pets: 'pets ok',
+  accessible: 'step-free',
+  meals: 'hot meals',
+  charging: 'charging',
+  showers: 'showers',
+  family: 'families',
 };
 
 const toMin = (hhmm) => {

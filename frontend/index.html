@@ -5,17 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="WarmRoute: find an open warming center, shelter or hot meal near you, with live space counts." />
     <title>WarmRoute | Find warmth tonight</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0d0f12" />
   </head>
   <body>
     <a class="skip" href="#list">Skip to list of places</a>
 
     <header class="topbar">
       <div class="brand">
-        <span class="logo" aria-hidden="true">🔥</span>
+        <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#ff4d2e" />
+              <stop offset="1" stop-color="#ffc24b" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" rx="11" fill="url(#lg)" />
+          <path d="M10 29c4 0 5-5 9-5s4-8 9-8" fill="none" stroke="#0d0f12" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="29" cy="15" r="4" fill="#0d0f12" />
+          <circle cx="29" cy="15" r="1.6" fill="#ffc24b" />
+        </svg>
         <div>
-          <h1>WarmRoute</h1>
-          <p class="tagline">Warm places with space, right now</p>
+          <h1>Warm<em>Route</em></h1>
+          <p class="tagline">Seattle · live shelter space</p>
         </div>
       </div>
       <div class="weather" id="weather" aria-live="polite">Checking weather…</div>
@@ -34,10 +46,10 @@
       <section id="view-find" class="view">
         <aside class="panel">
           <form id="ask-form" class="ask">
-            <label for="ask-input">Ask WarmRoute <span class="ai-chip">AI · Amazon Bedrock</span></label>
+            <label for="ask-input">What do you need tonight? <span class="ai-chip">Bedrock</span></label>
             <div class="ask-row">
               <input id="ask-input" type="text" autocomplete="off"
-                placeholder="e.g. somewhere open all night that takes dogs" />
+                placeholder="somewhere open all night that takes dogs" />
               <button type="submit">Ask</button>
             </div>
             <div id="ask-answer" class="ask-answer" aria-live="polite" hidden></div>
@@ -56,7 +68,10 @@
 
           <div class="list-head">
             <span id="count"></span>
-            <button id="locate" class="link-btn" type="button">📍 Use my location</button>
+            <button id="locate" class="link-btn" type="button">Use my location</button>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span>cold · full</span><i></i><span>hot · has space</span>
           </div>
           <ol id="list" class="list" tabindex="-1"></ol>
         </aside>
@@ -65,7 +80,8 @@
 
       <!-- STAFF VIEW -->
       <section id="view-staff" class="view narrow" hidden>
-        <h2>Update your site</h2>
+        <p class="eyebrow">For site leads</p>
+        <h2>Update your <em>site</em></h2>
         <p class="muted">Staff and volunteers: keep the space count current so people don't walk to a full site in the cold.</p>
         <form id="staff-form" class="card form">
           <label>Site
@@ -89,7 +105,8 @@
 
       <!-- ALERTS VIEW -->
       <section id="view-alerts" class="view narrow" hidden>
-        <h2>Get a cold-night alert</h2>
+        <p class="eyebrow">For outreach teams &amp; neighbors</p>
+        <h2>Cold-night <em>alerts</em></h2>
         <p class="muted">Outreach workers, case managers and neighbors: get an email when the temperature drops below freezing, with the sites that still have space.</p>
         <form id="alert-form" class="card form">
           <label>Email
