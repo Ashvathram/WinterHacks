@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import './style.css';
 import * as api from './api.js';
 import {
-  TYPE_LABEL, AMENITY_LABEL, hoursText, status, distanceKm, applyFilters, localAsk,
+  TYPE_LABEL, AMENITY_LABEL, CITY_TZ, hoursText, status, distanceKm, applyFilters, localAsk,
 } from './logic.js';
 
 const DOWNTOWN = { lat: 47.6062, lng: -122.3321 };
@@ -82,8 +82,9 @@ function render() {
   const now = new Date();
   const visible = applyFilters(state.centers, state.filters, now)
     .sort((a, b) => {
-      const ha = state.highlight.has(a.id) ? 0 : 1;
-      const hb = state.highlight.has(b.id) ? 0 : 1;
+      const picks = [...state.highlight]; // keep the AI's ranking order
+      const ha = picks.includes(a.id) ? picks.indexOf(a.id) : 99;
+      const hb = picks.includes(b.id) ? picks.indexOf(b.id) : 99;
       if (ha !== hb) return ha - hb;
       const rank = { space: 0, low: 1, full: 2, closed: 3 };
       const ra = rank[status(a, now)];
@@ -125,7 +126,8 @@ async function loadWeather() {
   const el = $('#weather');
   try {
     const w = await api.getWeather(DOWNTOWN.lat, DOWNTOWN.lng);
-    el.innerHTML = `<span class="temp">${Math.round(w.temp)}°C</span> <span class="muted">feels ${Math.round(w.feels)}°C · Seattle</span>`;
+    const t = new Date().toLocaleTimeString('en-US', { timeZone: CITY_TZ, hour: 'numeric', minute: '2-digit' });
+    el.innerHTML = `<span class="temp">${Math.round(w.temp)}°C</span> <span class="muted">feels ${Math.round(w.feels)}°C · Seattle ${t}</span>`;
     const banner = $('#alert-banner');
     if (w.feels <= COLD_C) {
       const open = state.centers.filter((c) => status(c) === 'space' || status(c) === 'low');

@@ -26,9 +26,19 @@ export function is247(c) {
   return c.open === '00:00' && c.close === '23:59';
 }
 
+export const CITY_TZ = 'America/Los_Angeles';
+
+// Minutes since midnight in the city's time zone, so "open now" is right for any viewer.
+export function cityMinutes(date = new Date()) {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CITY_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(date).split(':').map(Number);
+  return h * 60 + m;
+}
+
 export function isOpen(c, date = new Date()) {
   if (is247(c)) return true;
-  const now = date.getHours() * 60 + date.getMinutes();
+  const now = cityMinutes(date);
   const o = toMin(c.open);
   const cl = toMin(c.close);
   return o <= cl ? now >= o && now < cl : now >= o || now < cl; // handles overnight hours
