@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="WarmRoute: find an open warming center, shelter or hot meal near you, with live space counts." />
+    <title>WarmRoute | Find warmth tonight</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
+  </head>
+  <body>
+    <a class="skip" href="#list">Skip to list of places</a>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">🔥</span>
+        <div>
+          <h1>WarmRoute</h1>
+          <p class="tagline">Warm places with space, right now</p>
+        </div>
+      </div>
+      <div class="weather" id="weather" aria-live="polite">Checking weather…</div>
+      <nav class="tabs" aria-label="Views">
+        <button class="tab active" data-view="find">Find help</button>
+        <button class="tab" data-view="staff">Staff update</button>
+        <button class="tab" data-view="alerts">Cold alerts</button>
+      </nav>
+    </header>
+
+    <div id="alert-banner" class="alert-banner" role="alert" hidden></div>
+    <div id="mode-badge" class="mode-badge"></div>
+
+    <main>
+      <!-- FIND VIEW -->
+      <section id="view-find" class="view">
+        <aside class="panel">
+          <form id="ask-form" class="ask">
+            <label for="ask-input">Ask WarmRoute <span class="ai-chip">AI · Amazon Bedrock</span></label>
+            <div class="ask-row">
+              <input id="ask-input" type="text" autocomplete="off"
+                placeholder="e.g. somewhere open all night that takes dogs" />
+              <button type="submit">Ask</button>
+            </div>
+            <div id="ask-answer" class="ask-answer" aria-live="polite" hidden></div>
+          </form>
+
+          <fieldset class="filters">
+            <legend>Show only</legend>
+            <label><input type="checkbox" value="openNow" checked /> Open now</label>
+            <label><input type="checkbox" value="hasSpace" /> Has space</label>
+            <label><input type="checkbox" value="overnight" /> Overnight</label>
+            <label><input type="checkbox" value="pets" /> Pets OK</label>
+            <label><input type="checkbox" value="accessible" /> Accessible</label>
+            <label><input type="checkbox" value="meals" /> Meals</label>
+            <label><input type="checkbox" value="family" /> Families</label>
+          </fieldset>
+
+          <div class="list-head">
+            <span id="count"></span>
+            <button id="locate" class="link-btn" type="button">📍 Use my location</button>
+          </div>
+          <ol id="list" class="list" tabindex="-1"></ol>
+        </aside>
+        <div id="map" class="map" aria-label="Map of warm places"></div>
+      </section>
+
+      <!-- STAFF VIEW -->
+      <section id="view-staff" class="view narrow" hidden>
+        <h2>Update your site</h2>
+        <p class="muted">Staff and volunteers: keep the space count current so people don't walk to a full site in the cold.</p>
+        <form id="staff-form" class="card form">
+          <label>Site
+            <select id="staff-site" required></select>
+          </label>
+          <label>Spaces available right now
+            <div class="stepper">
+              <button type="button" data-step="-1" aria-label="One fewer">−</button>
+              <input id="staff-available" type="number" min="0" required />
+              <button type="button" data-step="1" aria-label="One more">+</button>
+            </div>
+            <small id="staff-capacity" class="muted"></small>
+          </label>
+          <label>Staff key
+            <input id="staff-key" type="password" autocomplete="off" placeholder="Given to site leads" />
+          </label>
+          <button type="submit" class="primary">Save update</button>
+          <p id="staff-msg" class="form-msg" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- ALERTS VIEW -->
+      <section id="view-alerts" class="view narrow" hidden>
+        <h2>Get a cold-night alert</h2>
+        <p class="muted">Outreach workers, case managers and neighbors: get an email when the temperature drops below freezing, with the sites that still have space.</p>
+        <form id="alert-form" class="card form">
+          <label>Email
+            <input id="alert-email" type="email" required placeholder="you@example.org" />
+          </label>
+          <button type="submit" class="primary">Subscribe</button>
+          <p id="alert-msg" class="form-msg" aria-live="polite"></p>
+        </form>
+        <div class="card how">
+          <h3>How it works</h3>
+          <ol>
+            <li>An Amazon EventBridge schedule checks the forecast every hour.</li>
+            <li>When it's at or below 0°C, a Lambda function picks the sites with space.</li>
+            <li>Amazon SNS emails everyone who subscribed.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      Demo data for Seattle. Site names and phone numbers are fictional. In an emergency call 911.
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
