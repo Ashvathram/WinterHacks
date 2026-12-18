@@ -101,8 +101,8 @@
         <div class="card how">
           <h3>How it works</h3>
           <ol>
-            <li>An Amazon EventBridge schedule checks the forecast every hour.</li>
-            <li>When it's at or below 0°C, a Lambda function picks the sites with space.</li>
+            <li>Every evening an Amazon EventBridge schedule checks the overnight forecast.</li>
+            <li>If it will drop to 0°C or below, a Lambda function picks the open sites with space.</li>
             <li>Amazon SNS emails everyone who subscribed.</li>
           </ol>
         </div>

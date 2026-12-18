@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WarmRoute - live warming-center availability, AI matching and cold-night alerts
+
+Parameters:
+  StaffKey:
+    Type: String
+    NoEcho: true
+    MinLength: 6
+    Description: Shared key site leads enter to update space counts
+  ModelId:
+    Type: String
+    Default: us.amazon.nova-lite-v1:0
+    Description: Amazon Bedrock model or inference profile used by /ask
+  SiteUrl:
+    Type: String
+    Default: ''
+    Description: Public URL of the frontend (linked in alert emails)
+  CityLat:
+    Type: String
+    Default: '47.6062'
+  CityLng:
+    Type: String
+    Default: '-122.3321'
+  CityTz:
+    Type: String
+    Default: America/Los_Angeles
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 15
+    CodeUri: src/
+    Tracing: Active
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref CentersTable
+        CITY_TZ: !Ref CityTz
+
+Resources:
+  # ---------- Data ----------
+  CentersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  ColdAlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: WarmRoute
+
+  # ---------- API ----------
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, PUT, POST, OPTIONS]
+        AllowHeaders: [content-type, x-staff-key]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+  CentersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: centers.handler
+      Environment:
+        Variables:
+          STAFF_KEY: !Ref StaffKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CentersTable
+      Events:
+        List:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /centers, Method: GET }
+        Update:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: '/centers/{id}', Method: PUT }
+
+  AskFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: ask.handler
+      Timeout: 30
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CentersTable
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: '*'
+      Events:
+        Ask:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /ask, Method: POST }
+
+  SubscribeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: alerts.subscribe
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref ColdAlertTopic
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [sns:Subscribe]
+              Resource: !Ref ColdAlertTopic
+      Events:
+        Subscribe:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /subscribe, Method: POST }
+
+  ColdCheckFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: alerts.coldCheck
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref ColdAlertTopic
+          CITY_LAT: !Ref CityLat
+          CITY_LNG: !Ref CityLng
+          COLD_THRESHOLD_C: '0'
+          SITE_URL: !Ref SiteUrl
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CentersTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt ColdAlertTopic.TopicName
+      Events:
+        Evening:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 17 * * ? *)
+            ScheduleExpressionTimezone: !Ref CityTz
+
+Outputs:
+  ApiUrl:
+    Description: Set this as VITE_API_URL for the frontend
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
+  TopicArn:
+    Value: !Ref ColdAlertTopic

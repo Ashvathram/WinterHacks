@@ -1,0 +1,16 @@
+{
+  "name": "warmroute-backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AWS SAM backend. The AWS SDK v3 ships with the Lambda Node.js runtime, so these are dev-only for local tests.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.700.0",
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/client-sns": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0"
+  }
+}
