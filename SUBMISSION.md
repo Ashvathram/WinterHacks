@@ -11,7 +11,7 @@ WarmRoute: live warming-center availability, AI matching and cold-night alerts o
 https://github.com/Ashvathram/WinterHacks
 
 ## Deployed link
-`<your Amplify URL, e.g. https://main.xxxxxx.amplifyapp.com>`
+https://main.d2am2mflxir1bs.amplifyapp.com
 
 ## YouTube video demo link
 `<unlisted YouTube link>` (script below, under 3 minutes)
@@ -32,7 +32,7 @@ Every winter, people experiencing homelessness walk across the city in freezing 
 
 **Who it's for:** people without stable housing, outreach teams, shelter staff, and city and 211 programs running winter response. The demo uses fictional sites in Seattle. A city can load its real sites into the database without changing any code.
 
-Repo: https://github.com/Ashvathram/WinterHacks · Live: `<Amplify URL>`
+Repo: https://github.com/Ashvathram/WinterHacks · Live: https://main.d2am2mflxir1bs.amplifyapp.com
 
 ---
 

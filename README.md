@@ -4,6 +4,8 @@
 
 Every winter, people sleeping outside walk across the city to a warming center or shelter only to find it full or closed. Outreach workers spend the night phoning sites to find a free bed. WarmRoute puts the live space count of every warming center, shelter and hot-meal site on one map. Site staff update it in two taps, and an AI assistant on **Amazon Bedrock** answers plain-language needs like *"somewhere open all night that takes my dog."*
 
+> **Live:** https://main.d2am2mflxir1bs.amplifyapp.com
+>
 > Built solo for **Winter Hacks @ Amazon Build Center** · Social Good track
 
 ---
