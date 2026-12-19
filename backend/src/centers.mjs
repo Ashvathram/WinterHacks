@@ -24,7 +24,9 @@ export async function handler(event) {
         TableName: TABLE,
         Key: { id },
         UpdateExpression: 'SET available = :a, updatedAt = :t',
-        ConditionExpression: 'attribute_exists(id) AND capacity >= :a',
+        // "capacity" is a DynamoDB reserved word, so it needs a name placeholder.
+        ConditionExpression: 'attribute_exists(id) AND #cap >= :a',
+        ExpressionAttributeNames: { '#cap': 'capacity' },
         ExpressionAttributeValues: { ':a': available, ':t': new Date().toISOString() },
         ReturnValues: 'ALL_NEW',
       }));

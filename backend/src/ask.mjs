@@ -44,15 +44,22 @@ export async function handler(event) {
   }));
 
   const localTime = now.toLocaleString('en-US', { timeZone: process.env.CITY_TZ || 'America/Los_Angeles' });
-  const out = await bedrock.send(new ConverseCommand({
-    modelId: MODEL_ID,
-    system: [{ text: SYSTEM }],
-    messages: [{
-      role: 'user',
-      content: [{ text: `Local time: ${localTime}\nSites: ${JSON.stringify(sites)}\n\nPerson's need: ${question}` }],
-    }],
-    inferenceConfig: { maxTokens: 400, temperature: 0.2 },
-  }));
+  let out;
+  try {
+    out = await bedrock.send(new ConverseCommand({
+      modelId: MODEL_ID,
+      system: [{ text: SYSTEM }],
+      messages: [{
+        role: 'user',
+        content: [{ text: `Local time: ${localTime}\nSites: ${JSON.stringify(sites)}\n\nPerson's need: ${question}` }],
+      }],
+      inferenceConfig: { maxTokens: 400, temperature: 0.2 },
+    }));
+  } catch (err) {
+    // e.g. model access not enabled yet, or throttling: the frontend falls back to local matching
+    console.error('Bedrock call failed', err.name, err.message);
+    return json(503, { error: 'AI assistant unavailable right now.', answer: null, picks: [] });
+  }
 
   const text = out.output?.message?.content?.map((p) => p.text || '').join('') || '';
   let parsed;
