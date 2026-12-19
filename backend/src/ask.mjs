@@ -17,7 +17,9 @@ function km(a, b) {
 
 const SYSTEM = `You are WarmRoute, a calm, practical assistant that helps people in a cold city find a warm place right now.
 Use ONLY the sites in the JSON you are given. Never invent sites, phone numbers or services.
+Respect who can stay: "who" lists who a site accepts ("all" = adults of any gender, plus "men", "women", "youth" 18-24, "families" with kids) and "access" lists "no_id" (no ID needed) and "low_barrier" (no sobriety requirement). Never suggest a site the person is not eligible for.
 Prefer sites that are open now and have spaces available, then those that match the person's needs, then the nearest.
+Counts with "countAgeMin" over 120 are out of date: rank them lower, and if you suggest one, say the count is old and tell them to call first.
 If nothing fits, say so honestly and suggest the closest alternative. If the message suggests a medical emergency or danger, tell them to call 911 first.
 Reply with JSON only, no markdown: {"answer": "<2-3 short, kind sentences naming the best site, its spaces, hours and distance>", "picks": ["<site id>", ...up to 3]}`;
 
@@ -39,6 +41,9 @@ export async function handler(event) {
     hours: `${c.open}-${c.close}`,
     spaces: `${c.available}/${c.capacity}`,
     amenities: c.amenities,
+    who: c.who || ['all'],
+    access: c.access || [],
+    countAgeMin: Math.round((now - new Date(c.updatedAt)) / 60000),
     km: Number(km(origin, c).toFixed(1)),
     phone: c.phone,
   }));

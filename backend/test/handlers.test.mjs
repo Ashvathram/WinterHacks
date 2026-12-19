@@ -6,6 +6,7 @@ process.env.TABLE_NAME = 'Centers';
 process.env.STAFF_KEY = 'secret123';
 process.env.TOPIC_ARN = 'arn:aws:sns:us-east-1:000000000000:t';
 process.env.MODEL_ID = 'test-model';
+process.env.FROZEN_IDS = 'c02,c10';
 
 const { DynamoDBDocumentClient } = await import('@aws-sdk/lib-dynamodb');
 const { BedrockRuntimeClient } = await import('@aws-sdk/client-bedrock-runtime');
@@ -27,11 +28,13 @@ DynamoDBDocumentClient.prototype.send = async function (cmd) {
       const e = new Error('cond'); e.name = 'ConditionalCheckFailedException'; throw e;
     }
     item.available = a;
+    item.updatedAt = cmd.input.ExpressionAttributeValues[':t'];
     return { Attributes: item };
   }
   throw new Error('unexpected ' + name);
 };
-BedrockRuntimeClient.prototype.send = async () => ({
+let lastPrompt = '';
+BedrockRuntimeClient.prototype.send = async (cmd) => (lastPrompt = cmd.input.messages[0].content[0].text, {
   output: { message: { content: [{ text: 'Sure! {"answer":"Go to SoDo Emergency Warming Site.","picks":["c08","nope"]}' }] } },
 });
 SNSClient.prototype.send = async (cmd) => { sent.push(cmd); return {}; };
@@ -39,6 +42,7 @@ SNSClient.prototype.send = async (cmd) => { sent.push(cmd); return {}; };
 const centers = await import('../src/centers.mjs');
 const ask = await import('../src/ask.mjs');
 const alerts = await import('../src/alerts.mjs');
+const sim = await import('../src/simulate.mjs');
 const { isOpenAt } = await import('../src/shared.mjs');
 
 const ev = (method, body, extra = {}) => ({
@@ -82,4 +86,20 @@ test('isOpenAt handles overnight hours', () => {
   assert.equal(isOpenAt(c, new Date('2026-12-18T06:00:00Z'), 'UTC'), true);  // 06:00
   assert.equal(isOpenAt(c, new Date('2026-12-18T12:00:00Z'), 'UTC'), false); // 12:00
   assert.equal(isOpenAt(c, new Date('2026-12-18T22:00:00Z'), 'UTC'), true);  // 22:00
+});
+
+test('/ask sends eligibility and count age to the model', async () => {
+  await ask.handler(ev('POST', { question: 'woman, no ID' }));
+  assert.match(lastPrompt, /"who":\["men"\]/);
+  assert.match(lastPrompt, /"access":\["no_id","low_barrier"\]/);
+  assert.match(lastPrompt, /"countAgeMin":\d+/);
+});
+
+test('demo simulator never touches frozen sites and stays within capacity', async () => {
+  const before = Object.fromEntries(table.map((c) => [c.id, c.updatedAt]));
+  for (let i = 0; i < 5; i++) await sim.handler();
+  for (const c of table) {
+    assert.ok(c.available >= 0 && c.available <= c.capacity, c.id);
+    if (['c02', 'c10'].includes(c.id)) assert.equal(c.updatedAt, before[c.id]);
+  }
 });

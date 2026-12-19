@@ -26,8 +26,9 @@ export function parseBody(event) {
 export async function allCenters() {
   const out = await ddb.send(new ScanCommand({ TableName: TABLE }));
   if (out.Items && out.Items.length) return out.Items.sort((a, b) => a.id.localeCompare(b.id));
-  const now = new Date().toISOString();
-  const items = seed.map((c) => ({ ...c, updatedAt: now }));
+  const items = seed.map(({ minutesAgo = 0, ...c }) => ({
+    ...c, updatedAt: new Date(Date.now() - minutesAgo * 60000).toISOString(),
+  }));
   for (let i = 0; i < items.length; i += 25) {
     await ddb.send(new BatchWriteCommand({
       RequestItems: { [TABLE]: items.slice(i, i + 25).map((Item) => ({ PutRequest: { Item } })) },

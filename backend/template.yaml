@@ -25,6 +25,14 @@ Parameters:
   CityTz:
     Type: String
     Default: America/Los_Angeles
+  DemoSimulator:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Simulate staff updates for the public demo (turn off for real data)
+
+Conditions:
+  SimulateDemo: !Equals [!Ref DemoSimulator, 'true']
 
 Globals:
   Function:
@@ -146,6 +154,23 @@ Resources:
           Properties:
             ScheduleExpression: cron(0 17 * * ? *)
             ScheduleExpressionTimezone: !Ref CityTz
+
+  DemoSimulatorFunction:
+    Type: AWS::Serverless::Function
+    Condition: SimulateDemo
+    Properties:
+      Handler: simulate.handler
+      Environment:
+        Variables:
+          FROZEN_IDS: c02,c10
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CentersTable
+      Events:
+        Every20Min:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(20 minutes)
 
 Outputs:
   ApiUrl:

@@ -10,8 +10,21 @@
     "available": 34,
     "open": "16:00",
     "close": "09:00",
-    "amenities": ["accessible", "charging", "meals", "pets"],
-    "phone": "(206) 555-0141"
+    "amenities": [
+      "accessible",
+      "charging",
+      "meals",
+      "pets"
+    ],
+    "phone": "(206) 555-0141",
+    "who": [
+      "all"
+    ],
+    "access": [
+      "no_id",
+      "low_barrier"
+    ],
+    "minutesAgo": 12
   },
   {
     "id": "c02",
@@ -24,8 +37,19 @@
     "available": 6,
     "open": "19:00",
     "close": "07:00",
-    "amenities": ["overnight", "showers", "accessible"],
-    "phone": "(206) 555-0162"
+    "amenities": [
+      "overnight",
+      "showers",
+      "accessible"
+    ],
+    "phone": "(206) 555-0162",
+    "who": [
+      "men"
+    ],
+    "access": [
+      "no_id"
+    ],
+    "minutesAgo": 310
   },
   {
     "id": "c03",
@@ -38,8 +62,21 @@
     "available": 21,
     "open": "08:00",
     "close": "20:00",
-    "amenities": ["charging", "meals", "showers", "family"],
-    "phone": "(206) 555-0177"
+    "amenities": [
+      "charging",
+      "meals",
+      "showers",
+      "family"
+    ],
+    "phone": "(206) 555-0177",
+    "who": [
+      "all"
+    ],
+    "access": [
+      "no_id",
+      "low_barrier"
+    ],
+    "minutesAgo": 25
   },
   {
     "id": "c04",
@@ -52,22 +89,44 @@
     "available": 0,
     "open": "00:00",
     "close": "23:59",
-    "amenities": ["overnight", "family", "accessible", "meals"],
-    "phone": "(206) 555-0189"
+    "amenities": [
+      "overnight",
+      "family",
+      "accessible",
+      "meals"
+    ],
+    "phone": "(206) 555-0189",
+    "who": [
+      "families"
+    ],
+    "access": [],
+    "minutesAgo": 40
   },
   {
     "id": "c05",
     "name": "International District Meal Hub",
     "type": "meal",
     "address": "S Jackson St & 8th Ave S, Seattle",
-    "lat": 47.5990,
+    "lat": 47.599,
     "lng": -122.3225,
     "capacity": 120,
     "available": 70,
     "open": "11:00",
     "close": "19:30",
-    "amenities": ["meals", "accessible", "family"],
-    "phone": "(206) 555-0123"
+    "amenities": [
+      "meals",
+      "accessible",
+      "family"
+    ],
+    "phone": "(206) 555-0123",
+    "who": [
+      "all"
+    ],
+    "access": [
+      "no_id",
+      "low_barrier"
+    ],
+    "minutesAgo": 8
   },
   {
     "id": "c06",
@@ -80,8 +139,18 @@
     "available": 18,
     "open": "10:00",
     "close": "21:00",
-    "amenities": ["accessible", "charging"],
-    "phone": "(206) 555-0154"
+    "amenities": [
+      "accessible",
+      "charging"
+    ],
+    "phone": "(206) 555-0154",
+    "who": [
+      "all"
+    ],
+    "access": [
+      "no_id"
+    ],
+    "minutesAgo": 55
   },
   {
     "id": "c07",
@@ -94,8 +163,20 @@
     "available": 12,
     "open": "18:00",
     "close": "08:00",
-    "amenities": ["overnight", "pets", "showers"],
-    "phone": "(206) 555-0198"
+    "amenities": [
+      "overnight",
+      "pets",
+      "showers"
+    ],
+    "phone": "(206) 555-0198",
+    "who": [
+      "women"
+    ],
+    "access": [
+      "no_id",
+      "low_barrier"
+    ],
+    "minutesAgo": 18
   },
   {
     "id": "c08",
@@ -108,8 +189,22 @@
     "available": 63,
     "open": "00:00",
     "close": "23:59",
-    "amenities": ["overnight", "pets", "accessible", "charging", "meals"],
-    "phone": "(206) 555-0110"
+    "amenities": [
+      "overnight",
+      "pets",
+      "accessible",
+      "charging",
+      "meals"
+    ],
+    "phone": "(206) 555-0110",
+    "who": [
+      "all"
+    ],
+    "access": [
+      "no_id",
+      "low_barrier"
+    ],
+    "minutesAgo": 5
   },
   {
     "id": "c09",
@@ -122,8 +217,20 @@
     "available": 9,
     "open": "12:00",
     "close": "22:00",
-    "amenities": ["meals", "charging", "showers"],
-    "phone": "(206) 555-0136"
+    "amenities": [
+      "meals",
+      "charging",
+      "showers"
+    ],
+    "phone": "(206) 555-0136",
+    "who": [
+      "youth"
+    ],
+    "access": [
+      "no_id",
+      "low_barrier"
+    ],
+    "minutesAgo": 70
   },
   {
     "id": "c10",
@@ -136,7 +243,17 @@
     "available": 0,
     "open": "17:00",
     "close": "19:00",
-    "amenities": ["meals", "family"],
-    "phone": "(206) 555-0145"
+    "amenities": [
+      "meals",
+      "family"
+    ],
+    "phone": "(206) 555-0145",
+    "who": [
+      "all"
+    ],
+    "access": [
+      "no_id"
+    ],
+    "minutesAgo": 240
   }
 ]

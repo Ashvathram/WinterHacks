@@ -6,15 +6,17 @@ import seed from './data/centers.json';
 const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 export const isLive = Boolean(API);
 
-const LS_KEY = 'warmroute-demo-centers';
+const LS_KEY = 'warmroute-demo-centers-v2';
 
 function demoCenters() {
   try {
     const saved = JSON.parse(localStorage.getItem(LS_KEY));
     if (Array.isArray(saved)) return saved;
   } catch { /* ignore */ }
-  const now = new Date().toISOString();
-  return seed.map((c) => ({ ...c, updatedAt: now }));
+  // minutesAgo in the sample data lets the demo show both fresh and stale counts
+  return seed.map(({ minutesAgo = 0, ...c }) => ({
+    ...c, updatedAt: new Date(Date.now() - minutesAgo * 60000).toISOString(),
+  }));
 }
 
 async function req(path, opts = {}) {

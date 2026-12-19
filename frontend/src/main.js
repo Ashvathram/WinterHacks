@@ -8,7 +8,8 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './style.css';
 import * as api from './api.js';
 import {
-  TYPE_LABEL, AMENITY_LABEL, CITY_TZ, hoursText, status, distanceKm, applyFilters, localAsk,
+  TYPE_LABEL, AMENITY_LABEL, WHO_LABEL, ACCESS_LABEL, CITY_TZ, hoursText, status, distanceKm,
+  applyFilters, localAsk, isStale,
 } from './logic.js';
 
 const DOWNTOWN = { lat: 47.6062, lng: -122.3321 };
@@ -39,10 +40,10 @@ let youMarker = null;
 
 const STATUS_TEXT = { space: 'Has space', low: 'Almost full', full: 'Full', closed: 'Closed now' };
 
-function pin(st) {
+function pin(st, stale) {
   return L.divIcon({
     className: '',
-    html: `<span class="pin pin-${st}"><span></span></span>`,
+    html: `<span class="pin pin-${st}${stale ? ' pin-stale' : ''}"><span></span></span>`,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
   });
@@ -63,12 +64,15 @@ function timeAgo(iso) {
 
 function cardHtml(c) {
   const st = status(c);
+  const stale = isStale(c);
   const km = distanceKm(state.origin, c);
   const pct = Math.round((c.available / c.capacity) * 100);
+  const who = (c.who || ['all']).map((w) => WHO_LABEL[w] || w).join(', ');
+  const access = (c.access || []).map((a) => ACCESS_LABEL[a]).join(' · ');
   return `
-    <div class="card-top st-${st}">
+    <div class="card-top st-${st}${stale ? ' is-stale' : ''}">
       <div class="card-id">
-        <div class="kicker"><span class="dot"></span>${STATUS_TEXT[st]} · ${TYPE_LABEL[c.type]}</div>
+        <div class="kicker"><span class="dot"></span>${stale && st !== 'closed' ? 'Count may be out of date' : STATUS_TEXT[st]} · ${TYPE_LABEL[c.type]}</div>
         <h3>${esc(c.name)}</h3>
         <div class="meta">${km.toFixed(1)} km · ${hoursText(c)}</div>
       </div>
@@ -76,12 +80,13 @@ function cardHtml(c) {
         <strong>${c.available}</strong><span>/${c.capacity}</span>
       </div>
     </div>
-    <div class="bar"><span class="bar-fill bar-${st}" style="width:${Math.max(pct, 2)}%"></span></div>
+    <div class="bar${stale ? ' bar-stale' : ''}"><span class="bar-fill bar-${st}" style="width:${Math.max(pct, 2)}%"></span></div>
+    <div class="who"><span class="who-k">Who</span> ${esc(who)}${access ? ` <span class="who-a">· ${access}</span>` : ''}</div>
     <div class="amen">${c.amenities.map((a) => `<span>${AMENITY_LABEL[a] || a}</span>`).join('')}</div>
     <div class="actions">
       <a href="${directionsUrl(c)}" target="_blank" rel="noopener">Directions →</a>
       <a href="tel:${c.phone.replace(/[^\d+]/g, '')}">${esc(c.phone)}</a>
-      <span class="stamp">${timeAgo(c.updatedAt)}</span>
+      <span class="stamp${stale ? ' stamp-stale' : ''}">${stale ? `⚠ ${timeAgo(c.updatedAt)} · call first` : timeAgo(c.updatedAt)}</span>
     </div>`;
 }
 
@@ -94,8 +99,9 @@ function render() {
       const hb = picks.includes(b.id) ? picks.indexOf(b.id) : 99;
       if (ha !== hb) return ha - hb;
       const rank = { space: 0, low: 1, full: 2, closed: 3 };
-      const ra = rank[status(a, now)];
-      const rb = rank[status(b, now)];
+      // a stale "has space" ranks below a fresh one, since it may not be true any more
+      const ra = rank[status(a, now)] + (isStale(a, now) ? 0.5 : 0);
+      const rb = rank[status(b, now)] + (isStale(b, now) ? 0.5 : 0);
       if (ra !== rb) return ra - rb;
       return distanceKm(state.origin, a) - distanceKm(state.origin, b);
     });
@@ -104,7 +110,7 @@ function render() {
   const list = $('#list');
   list.innerHTML = visible.length
     ? ''
-    : '<li class="empty">Nothing matches these filters. Try turning off “Open now” or “Has space”.</li>';
+    : '<li class="empty">Nothing matches these filters. Try turning a few filters off, or call 211.</li>';
   for (const c of visible) {
     const li = document.createElement('li');
     li.className = `card${state.highlight.has(c.id) ? ' picked' : ''}`;
@@ -121,7 +127,7 @@ function render() {
   for (const m of state.markers.values()) m.remove();
   state.markers.clear();
   for (const c of visible) {
-    const m = L.marker([c.lat, c.lng], { icon: pin(status(c, now)), title: c.name })
+    const m = L.marker([c.lat, c.lng], { icon: pin(status(c, now), isStale(c, now)), title: c.name })
       .bindPopup(`<div class="popup">${cardHtml(c)}</div>`, { maxWidth: 300 })
       .addTo(map);
     state.markers.set(c.id, m);

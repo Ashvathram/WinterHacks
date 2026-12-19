@@ -26,11 +26,13 @@ Every winter, people experiencing homelessness walk across the city in freezing 
 
 - **For people who need warmth:** a mobile-first map and list showing which sites are open *right now* and how many spaces they have, sorted so places with space come first. Each site shows hours, amenities (overnight, pets allowed, wheelchair accessible, meals, families, showers, phone charging), walking directions and tap-to-call.
 - **Ask WarmRoute (AI):** type your situation in plain words, like "somewhere open all night that takes my dog" or "I have two kids and need food". Amazon Bedrock picks the best 1–3 real sites, using only live data from the database, so it can't make up a shelter.
+- **Who can stay:** filters for women, men, families, youth 18–24, "no ID needed" and "no sobriety rule". In practice these rule people out more often than amenities do, so nobody gets sent to a site that will turn them away.
+- **Freshness warnings:** a count older than 2 hours is faded and marked "may be out of date, call first", and ranked below fresh counts. A stale "has space" is how people end up walking to a full shelter.
 - **For site staff and volunteers:** a two-tap "Staff update" screen. Pick your site, press − or +, save, and everyone's map updates. This keeps people from walking to a full site in the cold.
 - **Cold-night alerts:** outreach workers, case managers and neighbors subscribe with an email. Every evening the system checks the overnight forecast, and if it will feel 0°C or colder it emails the list of sites that still have space.
 - Live temperature with a cold-weather banner, an accessible design (keyboard and screen reader), and "open now" calculated in the city's own time zone.
 
-**Who it's for:** people without stable housing, outreach teams, shelter staff, and city and 211 programs running winter response. The demo uses fictional sites in Seattle. A city can load its real sites into the database without changing any code.
+**Who it's for:** first, the people who help: outreach workers, case managers, 211 operators, librarians and hospital discharge staff, who have phones and data and today spend hours calling around for a free bed. Second, anyone with a phone, including people experiencing homelessness directly (it's mobile-first, light on data, and tap-to-call). The biggest risk is data freshness, so updating is two taps and stale counts are flagged instead of hidden. The demo uses fictional sites in Seattle. A city can load its real sites into the database without changing any code.
 
 Repo: https://github.com/Ashvathram/WinterHacks · Live: https://main.d2am2mflxir1bs.amplifyapp.com
 
@@ -47,7 +49,7 @@ WarmRoute is fully serverless on AWS and defined as infrastructure as code with 
 - **Amazon DynamoDB (on-demand):** stores each site and its live availability. Staff updates use a *condition expression*, so a site can never report more spaces than its capacity. The table seeds itself on first run.
 - **Amazon Bedrock (Amazon Nova Lite via the Converse API):** turns a plain-language need into ranked site picks. The prompt contains only live DynamoDB data, and the Lambda filters the model's picks to real site IDs, so answers stay grounded.
 - **Amazon SNS:** an email topic for cold-night alerts. Users subscribe from the app and confirm by email.
-- **Amazon EventBridge Scheduler:** runs `coldCheck` daily at 5pm in the city's time zone (`ScheduleExpressionTimezone`).
+- **Amazon EventBridge Scheduler:** runs `coldCheck` daily at 5pm in the city's time zone (`ScheduleExpressionTimezone`), and a demo simulator every 20 minutes that stands in for site staff on the public demo.
 - **AWS IAM:** least-privilege policies per function (for example only `sns:Subscribe` on one topic, and DynamoDB access scoped to one table).
 - **AWS X-Ray + Amazon CloudWatch:** tracing and logs on every function.
 

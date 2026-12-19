@@ -16,6 +16,8 @@ Every winter, people sleeping outside walk across the city to a warming center o
 |---|---|
 | People who need warmth | Map and list of open sites, sorted by **has space → almost full → full → closed**, then distance. Live space bars, hours, amenities (overnight, pets, accessible, meals, families, showers, charging), walking directions and tap-to-call. |
 | Anyone in a hurry | **Ask WarmRoute** (Amazon Bedrock, Nova Lite): describe your situation in plain words and get the best 1–3 real sites. Answers are grounded only in live data, so it can't make up sites. |
+| Outreach workers, 211, case managers | **Who can stay** filters (women, men, families, youth 18–24, no ID needed, no sobriety rule), so nobody gets sent to a site that will turn them away. |
+| Everyone, at 2am | **Freshness warnings**: any count older than 2 hours is faded, marked "may be out of date · call first", and ranked below fresh counts. The AI is told the same rule. |
 | Site staff and volunteers | **Staff update** screen: pick your site, tap −/+, save. The new count shows on everyone's map within a minute. |
 | Outreach workers, neighbors | **Cold-night alerts**: every evening an EventBridge schedule checks the overnight forecast. If it will feel 0°C or colder, Amazon SNS emails subscribers the sites that still have space. |
 | Everyone | Live temperature and a cold-weather banner, mobile-first layout, keyboard and screen-reader friendly, and "open now" calculated in the city's time zone. |
@@ -73,7 +75,7 @@ npm run dev          # http://localhost:5173
 
 Without `VITE_API_URL` the app runs in **demo mode**: bundled sample data, staff updates saved in your browser, and Ask uses a keyword matcher instead of Bedrock. Everything is clickable with no AWS account.
 
-Backend tests (stubbed AWS SDK, no account needed):
+Tests (no AWS account needed): `npm test` in `frontend/` for the matching and eligibility rules, and in `backend/` for the Lambda handlers with a stubbed AWS SDK:
 
 ```bash
 cd backend
@@ -100,6 +102,8 @@ Prerequisites: an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and [A
 Test the alert path without waiting for a freezing night: open the `coldCheck` Lambda in the console and change `COLD_THRESHOLD_C` to `20`, then click **Test**.
 
 ## Data
+
+**Demo simulator.** No real staff update the demo, so a scheduled Lambda (`simulate.mjs`, every 20 min) nudges most sites' counts the way staff would. It leaves two sites alone so the demo also shows stale counts. Set the stack parameter `DemoSimulator=false` for a real deployment.
 
 The bundled sites are **fictional demo data** placed around Seattle. In production, cities or 211 programs would load their real site list into the DynamoDB table, and each site lead would get a staff key.
 

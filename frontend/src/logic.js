@@ -72,39 +72,89 @@ export function distanceKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+// ---------- who can stay ----------
+export const WHO_LABEL = {
+  all: 'adults, any gender',
+  men: 'men only',
+  women: 'women & non-binary',
+  youth: 'youth 18–24',
+  families: 'families with kids',
+};
+export const ACCESS_LABEL = { no_id: 'no ID needed', low_barrier: 'no sobriety rule' };
+
+// Can someone in this group stay here?
+export function welcomes(c, group) {
+  const who = c.who || ['all'];
+  if (group === 'families') return who.includes('families') || c.amenities.includes('family');
+  if (group === 'youth') return who.includes('youth') || who.includes('all');
+  return who.includes(group) || who.includes('all'); // men / women
+}
+
+// ---------- freshness ----------
+export const STALE_MIN = 120; // counts older than 2 hours are flagged
+
+export function minutesSince(iso, now = Date.now()) {
+  return iso ? Math.max(0, Math.round((now - new Date(iso)) / 60000)) : Infinity;
+}
+export function isStale(c, now) {
+  return minutesSince(c.updatedAt, now) > STALE_MIN;
+}
+
+const GROUP_FILTERS = ['men', 'women', 'families', 'youth'];
+
 export function applyFilters(centers, filters, date) {
   return centers.filter((c) => {
     if (filters.has('openNow') && !isOpen(c, date)) return false;
-    if (filters.has('hasSpace') && c.available <= 0) return false;
-    for (const a of ['overnight', 'pets', 'accessible', 'meals', 'family']) {
+    if (filters.has('hasSpace') && (c.available <= 0 || isStale(c, date))) return false;
+    for (const a of ['overnight', 'pets', 'accessible', 'meals']) {
       if (filters.has(a) && !c.amenities.includes(a)) return false;
+    }
+    for (const g of GROUP_FILTERS) {
+      if (filters.has(g) && !welcomes(c, g)) return false;
+    }
+    for (const a of ['no_id', 'low_barrier']) {
+      if (filters.has(a) && !(c.access || []).includes(a)) return false;
     }
     return true;
   });
 }
 
-// Offline fallback when the Bedrock endpoint isn't configured: match keywords to
-// amenities, prefer open sites with space, then nearest.
+// Offline fallback when the Bedrock endpoint isn't reachable: match keywords to
+// amenities and eligibility, prefer open sites with fresh counts and space, then nearest.
 const KEYWORDS = {
   pets: ['dog', 'dogs', 'pet', 'pets', 'cat', 'cats', 'animal'],
   overnight: ['night', 'overnight', 'sleep', 'bed', 'tonight', 'all night', '24'],
   accessible: ['wheelchair', 'accessible', 'disab', 'mobility'],
   meals: ['food', 'eat', 'meal', 'hungry', 'dinner', 'lunch'],
-  family: ['kid', 'kids', 'child', 'children', 'family', 'baby'],
   showers: ['shower', 'wash', 'clean'],
   charging: ['charge', 'charging', 'phone', 'battery'],
 };
+const GROUP_WORDS = {
+  families: ['kid', 'kids', 'child', 'children', 'family', 'baby', 'son', 'daughter'],
+  women: ['woman', 'women', 'female', 'girl', 'mom', 'mother', 'non-binary', 'nonbinary'],
+  men: [' man ', ' men', 'male', 'guy', 'dad', 'father'],
+  youth: ['youth', 'young', 'teen', 'aged out', 'foster'],
+};
+const ACCESS_WORDS = {
+  no_id: ['no id', 'lost my id', 'without id', "don't have id", 'dont have id', 'no ids', 'stolen id'],
+  low_barrier: ['drunk', 'drinking', 'high', 'sober', 'using', 'alcohol', 'drugs'],
+};
+const hits = (q, table) => Object.entries(table)
+  .filter(([, words]) => words.some((w) => q.includes(w))).map(([k]) => k);
 
 export function localAsk(question, centers, origin, date) {
-  const q = question.toLowerCase();
-  const wants = Object.entries(KEYWORDS)
-    .filter(([, words]) => words.some((w) => q.includes(w)))
-    .map(([a]) => a);
+  const q = ` ${question.toLowerCase()} `;
+  const wants = hits(q, KEYWORDS);
+  const groups = hits(q, GROUP_WORDS);
+  const access = hits(q, ACCESS_WORDS);
+  const now = date ? date.getTime() : Date.now();
   const scored = centers
+    .filter((c) => groups.every((g) => welcomes(c, g)))
+    .filter((c) => access.every((a) => (c.access || []).includes(a)))
     .map((c) => {
       let score = 0;
       if (isOpen(c, date)) score += 5;
-      if (c.available > 0) score += 4;
+      if (c.available > 0) score += isStale(c, now) ? 1 : 4;
       score += wants.filter((w) => c.amenities.includes(w)).length * 3;
       score -= distanceKm(origin, c) * 0.5;
       return { c, score };
@@ -112,10 +162,25 @@ export function localAsk(question, centers, origin, date) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
     .map((s) => s.c);
-  const need = wants.length ? ` that matches ${wants.join(', ')}` : '';
   const top = scored[0];
-  const answer = top
-    ? `Best bet${need}: ${top.name}. It has ${top.available} of ${top.capacity} spaces, ${hoursText(top).toLowerCase()}, about ${distanceKm(origin, top).toFixed(1)} km away. Call ${top.phone} before you go if you can.`
-    : 'No matching places found.';
+  if (!top) {
+    return { answer: 'No site in the list fits all of that. Call 211 and they can check options outside this map.', picks: [] };
+  }
+  const matched = [
+    ...wants.filter((w) => top.amenities.includes(w)).map((w) => AMENITY_LABEL_PLAIN[w]),
+    ...groups,
+    ...access.map((a) => ACCESS_LABEL[a]),
+  ];
+  const why = matched.length ? ` (${matched.join(', ')})` : '';
+  const mins = minutesSince(top.updatedAt, now);
+  const fresh = mins > STALE_MIN
+    ? ` That count is ${Math.round(mins / 60)} hours old, so call ${top.phone} first.`
+    : ` Call ${top.phone} before you go if you can.`;
+  const answer = `Best bet${why}: ${top.name}. It has ${top.available} of ${top.capacity} spaces, ${hoursText(top).toLowerCase()}, about ${distanceKm(origin, top).toFixed(1)} km away.${fresh}`;
   return { answer, picks: scored.map((c) => c.id) };
 }
+
+const AMENITY_LABEL_PLAIN = {
+  pets: 'takes pets', overnight: 'overnight', accessible: 'step-free',
+  meals: 'hot meals', showers: 'showers', charging: 'charging',
+};

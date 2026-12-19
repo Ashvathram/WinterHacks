@@ -130,7 +130,11 @@ main { flex: 1; display: flex; min-height: 0; }
 }
 
 .filters { border: 0; margin: 0; padding: 4px 20px 14px; display: flex; flex-wrap: wrap; gap: 6px; }
-.filters legend { display: none; }
+.filters legend {
+  float: left; width: 100%; margin-bottom: 6px; padding: 0; font-family: var(--mono); font-size: 10px;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ash);
+}
+.filters.who { padding-top: 0; }
 .filters label {
   font-family: var(--mono); font-size: 12px; padding: 5px 10px; border-radius: 999px;
   border: 1px solid var(--line); color: var(--ash); cursor: pointer; user-select: none;
@@ -205,6 +209,22 @@ main { flex: 1; display: flex; min-height: 0; }
 .bar-full { background: var(--frost); }
 .bar-closed { background: var(--slate); }
 
+.who { font-size: 12.5px; color: #c9c1b4; margin: -2px 0 8px; }
+.who-k {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ash); margin-right: 4px;
+}
+.who-a { color: var(--ash); }
+
+/* stale counts: faded, dashed, and a clear "call first" */
+.is-stale .count strong { opacity: 0.4; }
+.is-stale .kicker { color: var(--amber) !important; }
+.is-stale .dot { background: transparent !important; box-shadow: none !important; border: 1.5px dashed var(--amber); }
+.bar-stale .bar-fill { opacity: 0.35; }
+.stamp-stale { color: var(--amber); order: -1; flex-basis: 100%; margin: 0 0 2px; }
+.pin-stale > span { opacity: 0.45; box-shadow: none !important; border-style: dashed; }
+.pin-stale::after { display: none; }
+
 .amen { display: flex; flex-wrap: wrap; gap: 4px; }
 .amen span {
   font-family: var(--mono); font-size: 11px; color: #c9c1b4;
@@ -212,8 +232,9 @@ main { flex: 1; display: flex; min-height: 0; }
 }
 .actions {
   display: flex; align-items: baseline; gap: 16px; margin-top: 12px; padding-top: 10px;
-  border-top: 1px solid var(--line); font-size: 13px;
+  border-top: 1px solid var(--line); font-size: 13px; flex-wrap: wrap; row-gap: 6px;
 }
+.actions a { white-space: nowrap; }
 .actions a { color: var(--paper); text-decoration: none; font-weight: 600; }
 .actions a:first-child { color: var(--amber); }
 .actions a:hover { text-decoration: underline; text-underline-offset: 3px; }
